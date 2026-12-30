@@ -379,17 +379,17 @@
           <div id="dist-dynamic-params"></div>
 
           <div class="control-group">
-            <label class="control-label" for="dist-range-a">Lower Cutoff (<span class="math-tex">a</span>) for <span class="math-tex">P(a ≤ X ≤ b)</span> &amp; Tails</label>
+            <label class="control-label" for="dist-range-a"><span>Lower Cutoff (<span class="math-tex">a</span>) for <span class="math-tex">P(a ≤ X ≤ b)</span> &amp; Tails</span></label>
             <input type="number" id="dist-range-a" class="control-input mono-input" step="0.2" value="-1.0">
           </div>
 
           <div class="control-group">
-            <label class="control-label" for="dist-range-b">Upper Cutoff (<span class="math-tex">b</span>) for Interval <span class="math-tex">P(a ≤ X ≤ b)</span></label>
+            <label class="control-label" for="dist-range-b"><span>Upper Cutoff (<span class="math-tex">b</span>) for Interval <span class="math-tex">P(a ≤ X ≤ b)</span></span></label>
             <input type="number" id="dist-range-b" class="control-input mono-input" step="0.2" value="1.5">
           </div>
 
           <div class="control-group">
-            <label class="control-label" for="dist-quantile-q">Target Quantile Probability <span class="math-tex">q ∈ (0, 1)</span></label>
+            <label class="control-label" for="dist-quantile-q"><span>Target Quantile Probability <span class="math-tex">q ∈ (0, 1)</span></span></label>
             <input type="number" id="dist-quantile-q" class="control-input mono-input" min="0.001" max="0.999" step="0.025" value="0.95">
           </div>
 
@@ -510,7 +510,7 @@
           </div>
 
           <div class="control-group">
-            <label class="control-label" for="boot-stat-select">Target Estimand &amp; Statistic (<span class="math-tex">θ&#770;</span>)</label>
+            <label class="control-label" for="boot-stat-select"><span>Target Estimand &amp; Statistic (<span class="math-tex">θ&#770;</span>)</span></label>
             <select id="boot-stat-select" class="control-select"></select>
           </div>
 
@@ -526,7 +526,7 @@
           </div>
 
           <div class="control-group">
-            <label class="control-label" for="boot-conf-level">Confidence Level (<span class="math-tex">1 - α</span>)</label>
+            <label class="control-label" for="boot-conf-level"><span>Confidence Level (<span class="math-tex">1 - α</span>)</span></label>
             <select id="boot-conf-level" class="control-select">
               <option value="0.90">90% Confidence</option>
               <option value="0.95" selected>95% Confidence</option>
@@ -684,12 +684,12 @@
           </div>
 
           <div class="control-group">
-            <label class="control-label" for="perm-stat-select">Test Statistic (<span class="math-tex">T</span>)</label>
+            <label class="control-label" for="perm-stat-select"><span>Test Statistic (<span class="math-tex">T</span>)</span></label>
             <select id="perm-stat-select" class="control-select"></select>
           </div>
 
           <div class="control-group">
-            <label class="control-label" for="perm-alt-select">Alternative Hypothesis (<span class="math-tex">H<sub>a</sub></span>) &amp; Tail</label>
+            <label class="control-label" for="perm-alt-select"><span>Alternative Hypothesis (<span class="math-tex">H<sub>a</sub></span>) &amp; Tail</span></label>
             <select id="perm-alt-select" class="control-select">
               <option value="two-sided">Two-Sided (Hₐ: θ ≠ 0, |T*| ≥ |T_obs|)</option>
               <option value="greater">Right-Tailed (Hₐ: θ > 0, T* ≥ T_obs)</option>
@@ -706,7 +706,7 @@
           </div>
 
           <div class="control-group">
-            <label class="control-label" for="perm-pval-conv">Monte Carlo <span class="math-tex">p</span>-Value Convention</label>
+            <label class="control-label" for="perm-pval-conv"><span>Monte Carlo <span class="math-tex">p</span>-Value Convention</span></label>
             <select id="perm-pval-conv" class="control-select">
               <option value="plus_one">Plus-One Exact Valid Estimator: (b + 1) / (B + 1)</option>
               <option value="raw">Raw Empirical Proportion: b / B</option>
@@ -999,11 +999,11 @@
               </select>
             </div>
             <div class="control-group">
-              <label class="control-label" for="exp-cov-n">Sample Size per Study (<span class="math-tex">n</span>): <span class="mono" id="exp-cov-n-lbl">25</span></label>
+              <label class="control-label" for="exp-cov-n"><span>Sample Size per Study (<span class="math-tex">n</span>):</span> <span class="mono" id="exp-cov-n-lbl">25</span></label>
               <input type="range" id="exp-cov-n" class="control-range" min="4" max="150" step="1" value="25">
             </div>
             <div class="control-group">
-              <label class="control-label" for="exp-cov-level">Nominal Confidence Level (<span class="math-tex">1-α</span>)</label>
+              <label class="control-label" for="exp-cov-level"><span>Nominal Confidence Level (<span class="math-tex">1-α</span>)</span></label>
               <select id="exp-cov-level" class="control-select">
                 <option value="0.90">90% Nominal</option>
                 <option value="0.95" selected>95% Nominal</option>
@@ -1015,19 +1015,19 @@
           <!-- Power Controls -->
           <div id="exp-controls-power" style="display:none;">
             <div class="control-group">
-              <label class="control-label" for="exp-pow-n">Sample Size per Group (<span class="math-tex">n</span>): <span class="mono" id="exp-pow-n-lbl">30</span></label>
+              <label class="control-label" for="exp-pow-n"><span>Sample Size per Group (<span class="math-tex">n</span>):</span> <span class="mono" id="exp-pow-n-lbl">30</span></label>
               <input type="range" id="exp-pow-n" class="control-range" min="5" max="150" step="5" value="30">
             </div>
             <div class="control-group">
-              <label class="control-label" for="exp-pow-delta">True Effect Shift (<span class="math-tex">δ = μ<sub>1</sub> - μ<sub>2</sub></span>): <span class="mono" id="exp-pow-delta-lbl">0.50</span></label>
+              <label class="control-label" for="exp-pow-delta"><span>True Effect Shift (<span class="math-tex">δ = μ<sub>1</sub> - μ<sub>2</sub></span>):</span> <span class="mono" id="exp-pow-delta-lbl">0.50</span></label>
               <input type="range" id="exp-pow-delta" class="control-range" min="0.0" max="1.5" step="0.05" value="0.50">
             </div>
             <div class="control-group">
-              <label class="control-label" for="exp-pow-sd">Population SD (<span class="math-tex">σ</span>): <span class="mono" id="exp-pow-sd-lbl">1.0</span></label>
+              <label class="control-label" for="exp-pow-sd"><span>Population SD (<span class="math-tex">σ</span>):</span> <span class="mono" id="exp-pow-sd-lbl">1.0</span></label>
               <input type="range" id="exp-pow-sd" class="control-range" min="0.5" max="3.0" step="0.1" value="1.0">
             </div>
             <div class="control-group">
-              <label class="control-label" for="exp-pow-alpha">Significance Threshold (<span class="math-tex">α</span>)</label>
+              <label class="control-label" for="exp-pow-alpha"><span>Significance Threshold (<span class="math-tex">α</span>)</span></label>
               <select id="exp-pow-alpha" class="control-select">
                 <option value="0.01">α = 0.01</option>
                 <option value="0.05" selected>α = 0.05</option>
@@ -1043,7 +1043,7 @@
               <input type="range" id="exp-peek-maxn" class="control-range" min="20" max="120" step="10" value="60">
             </div>
             <div class="control-group">
-              <label class="control-label" for="exp-peek-step">Peek Every <span class="math-tex">k</span> Observations: <span class="mono" id="exp-peek-step-lbl">5</span></label>
+              <label class="control-label" for="exp-peek-step"><span>Peek Every <span class="math-tex">k</span> Observations:</span> <span class="mono" id="exp-peek-step-lbl">5</span></label>
               <input type="range" id="exp-peek-step" class="control-range" min="1" max="20" step="1" value="5">
             </div>
           </div>
