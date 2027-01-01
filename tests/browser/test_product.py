@@ -89,7 +89,12 @@ try:
                 expect(page.locator(feedback)).to_contain_text('<img')
                 assert page.evaluate('window.__injected === undefined')
                 assert page.locator(feedback+' img').count()==0
-                checks.append('Invalid sessions rejected; valid session restores; imported title stays inert text')
+                label_payload={'sessionType':'ResampleLabSession','designType':'bivariate_numerical','statisticId':'ols_slope','title':'Labeled pairs','dataPayload':[{'label':'<img src=x onerror="window.__labelXss=1">','x':1,'y':2},{'label':'B','x':2,'y':3},{'label':'C','x':3,'y':5},{'label':'D','x':4,'y':4}]}
+                page.locator('#wb-raw-input').fill(json.dumps(label_payload));page.locator('#btn-wb-parse').click()
+                expect(page.locator('#tbody-wb-preview')).to_contain_text('<img')
+                assert page.evaluate('window.__labelXss === undefined')
+                assert page.locator('#tbody-wb-preview img').count()==0
+                checks.append('Invalid sessions rejected; valid session restores; imported title and pair labels stay inert text')
             elif APP=='quartetlab':
                 page.locator('#open-import-btn').click();feedback='#import-validation-error'
                 expect(page.locator('#import-textarea')).to_be_focused()

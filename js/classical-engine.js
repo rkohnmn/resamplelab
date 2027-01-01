@@ -45,6 +45,13 @@ import {
  * @returns {number}
  */
 function directionalPValueSymmetric(stat, cdfFn, alternative = "two-sided") {
+  if (Number.isNaN(stat)) return NaN;
+  if (stat === Infinity) {
+    return alternative === "less" ? 1 : 0;
+  }
+  if (stat === -Infinity) {
+    return alternative === "greater" ? 1 : 0;
+  }
   if (!Number.isFinite(stat)) return NaN;
   if (alternative === "greater") {
     return 1 - cdfFn(stat);
@@ -53,6 +60,17 @@ function directionalPValueSymmetric(stat, cdfFn, alternative = "two-sided") {
     return cdfFn(stat);
   }
   return 2 * (1 - cdfFn(Math.abs(stat)));
+}
+
+/**
+ * Standardized test statistic that remains defined when the standard error is 0.
+ * A zero SE with a nonzero departure from the null is an infinite statistic, not a zero.
+ */
+function standardizedStatistic(estimate, nullValue, se) {
+  const diff = estimate - nullValue;
+  if (se > 1e-12) return diff / se;
+  if (Math.abs(diff) <= 1e-12) return 0;
+  return diff > 0 ? Infinity : -Infinity;
 }
 
 /**
@@ -73,7 +91,7 @@ export function classicalOneSampleT(data, options = {}) {
   const alpha = 1 - confLevel;
   const tCrit = studentTQuantile(1 - alpha / 2, df);
   const ci = [xBar - tCrit * se, xBar + tCrit * se];
-  const tStat = se > 1e-12 ? (xBar - nullValue) / se : 0;
+  const tStat = standardizedStatistic(xBar, nullValue, se);
   const pValue = directionalPValueSymmetric(tStat, (x) => studentTCDF(x, df), alternative);
 
   return {
@@ -127,7 +145,7 @@ export function classicalWelchTwoSampleT(group1, group2, options = {}) {
   const alpha = 1 - confLevel;
   const tCrit = studentTQuantile(1 - alpha / 2, df);
   const ci = [diff - tCrit * se, diff + tCrit * se];
-  const tStat = se > 1e-12 ? (diff - nullValue) / se : 0;
+  const tStat = standardizedStatistic(diff, nullValue, se);
   const pValue = directionalPValueSymmetric(tStat, (x) => studentTCDF(x, df), alternative);
 
   return {
@@ -200,7 +218,7 @@ export function classicalOneProportion(data, options = {}) {
 
   // Null SE for hypothesis test
   const seNull = Math.sqrt((nullValue * (1 - nullValue)) / n);
-  const zStat = seNull > 1e-12 ? (pHat - nullValue) / seNull : 0;
+  const zStat = standardizedStatistic(pHat, nullValue, seNull);
   const pValue = directionalPValueSymmetric(zStat, (z) => normalCDF(z), alternative);
 
   return {
@@ -261,7 +279,7 @@ export function classicalTwoProportions(group1, group2, options = {}) {
     ? Math.sqrt(pPooled * (1 - pPooled) * (1 / n1 + 1 / n2))
     : seUnpooled;
 
-  const zStat = seTest > 1e-12 ? (diff - nullValue) / seTest : 0;
+  const zStat = standardizedStatistic(diff, nullValue, seTest);
   const pValue = directionalPValueSymmetric(zStat, (z) => normalCDF(z), alternative);
 
   return {
@@ -357,7 +375,7 @@ export function classicalRegressionSlope(pairs, options = {}) {
   const alpha = 1 - confLevel;
   const tCrit = studentTQuantile(1 - alpha / 2, df);
   const ci = [biv.slope - tCrit * biv.seSlope, biv.slope + tCrit * biv.seSlope];
-  const tStat = biv.seSlope > 1e-12 ? (biv.slope - nullValue) / biv.seSlope : 0;
+  const tStat = standardizedStatistic(biv.slope, nullValue, biv.seSlope);
   const pValue = directionalPValueSymmetric(tStat, (val) => studentTCDF(val, df), alternative);
 
   return {

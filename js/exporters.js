@@ -447,6 +447,8 @@ export {generateRScript, generatePythonScript} from './script-export.js';
  */
 export function generateReadableReport(result) {
   if (!result) return "No completed analysis available.";
+  if (result.valid === false) return result.reason || "No completed analysis available.";
+  const formatStat = (value) => (Number.isFinite(value) ? value.toFixed(4) : String(value));
   const lines = [
     `# ResampleLab Statistical Analysis Report`,
     ``,
@@ -462,16 +464,16 @@ export function generateReadableReport(result) {
 
   if (result.analysisType === "bootstrap_inference") {
     lines.push(`## Numerical Results`);
-    lines.push(`- **Observed Point Estimate**: ${result.originalEstimate.toFixed(4)}`);
-    lines.push(`- **Bootstrap Mean**: ${result.bootstrapMean.toFixed(4)}`);
-    lines.push(`- **Bootstrap Standard Error (SE_boot)**: ${result.bootstrapSE.toFixed(4)}`);
-    lines.push(`- **Bootstrap Bias Estimate**: ${result.bootstrapBias.toFixed(4)}`);
+    lines.push(`- **Observed Point Estimate**: ${formatStat(result.originalEstimate)}`);
+    lines.push(`- **Bootstrap Mean**: ${formatStat(result.bootstrapMean)}`);
+    lines.push(`- **Bootstrap Standard Error (SE_boot)**: ${formatStat(result.bootstrapSE)}`);
+    lines.push(`- **Bootstrap Bias Estimate**: ${formatStat(result.bootstrapBias)}`);
     lines.push(``);
     lines.push(`## ${(result.confLevel * 100).toFixed(1)}% Confidence Intervals`);
     for (const key of Object.keys(result.intervals || {})) {
       const iv = result.intervals[key];
       if (iv.eligible) {
-        lines.push(`- **${iv.name}**: [${iv.ci[0].toFixed(4)}, ${iv.ci[1].toFixed(4)}] (Width: ${iv.width.toFixed(4)})`);
+        lines.push(`- **${iv.name}**: [${formatStat(iv.ci[0])}, ${formatStat(iv.ci[1])}] (Width: ${formatStat(iv.width)})`);
       } else {
         lines.push(`- **${iv.name}**: Not eligible (${iv.reason})`);
       }
@@ -480,8 +482,8 @@ export function generateReadableReport(result) {
     lines.push(`## Hypothesis Test Results`);
     lines.push(`- **Null Hypothesis**: ${result.nullHypothesis}`);
     lines.push(`- **Alternative Hypothesis**: ${result.alternativeHypothesis}`);
-    lines.push(`- **Observed Test Statistic**: ${result.observedStatistic.toFixed(4)}`);
-    lines.push(`- **p-Value**: ${result.pValue < 0.0001 ? "< 0.0001" : result.pValue.toFixed(4)} (${result.pValueFormulaText})`);
+    lines.push(`- **Observed Test Statistic**: ${formatStat(result.observedStatistic)}`);
+    lines.push(`- **p-Value**: ${result.pValue < 0.0001 ? "< 0.0001" : formatStat(result.pValue)} (${result.pValueFormulaText})`);
     lines.push(`- **Monte Carlo Uncertainty (SE_MC)**: ${result.monteCarloUncertainty?.mcSE?.toFixed(4) ?? "0 (Exact)"}`);
     lines.push(`- **Scope of Inference**: ${result.causalScopeNote}`);
   }
