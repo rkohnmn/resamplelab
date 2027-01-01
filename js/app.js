@@ -467,6 +467,19 @@ function formatMathHTML(input) {
   return out;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatDisplayNumber(value, digits = 4) {
+  return Number.isFinite(value) ? value.toFixed(digits) : String(value);
+}
+
 function populateStatisticSelect(selectEl, designType, currentStatId) {
   if (!selectEl) return;
   const matching = Object.values(STATISTIC_REGISTRY).filter((s) => s.designType === designType);
@@ -530,7 +543,15 @@ function runSamplingSimulation(drawCountMode = "batch") {
   const statDef = STATISTIC_REGISTRY[sState.statId] || STATISTIC_REGISTRY.mean;
   const prng = createPRNG(sState.seed);
 
-  const finiteN = Math.max(sState.sampleSize + 5, sState.finiteN);
+  const withoutReplacement = sState.mechanism === "srswor" || sState.mechanism === "stratified";
+  if (withoutReplacement && sState.sampleSize > sState.finiteN) {
+    sState.sampleSize = sState.finiteN;
+    const nInput = document.getElementById("samp-n");
+    const nLbl = document.getElementById("samp-n-lbl");
+    if (nInput) nInput.value = String(sState.sampleSize);
+    if (nLbl) nLbl.textContent = String(sState.sampleSize);
+  }
+  const finiteN = sState.finiteN;
   const popValues = new Array(finiteN);
   const popRecords = new Array(finiteN);
   for (let i = 0; i < finiteN; i++) {
@@ -1034,7 +1055,29 @@ function executePermutationStudio() {
 function renderPermutationStudioView() {
   const pState = state.permutation;
   const res = pState.lastResult;
-  if (!res || !res.valid && res.reason) return;
+  if (!res) return;
+  if (res.valid === false) {
+    const reason = res.reason || "Permutation inference could not be computed safely.";
+    for (const id of ["perm-warnings-container", "perm-null-title", "perm-null-subtitle", "perm-mechanism-box", "perm-explanation-box"]) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = reason;
+    }
+    const badge = document.getElementById("perm-mode-badge");
+    if (badge) badge.textContent = "Inference blocked";
+    for (const id of ["kpi-perm-obs", "kpi-perm-pval", "kpi-perm-hits", "kpi-perm-mcse", "kpi-perm-null-mean", "kpi-perm-null-sd"]) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = "—";
+    }
+    for (const id of ["tbody-perm-classical", "tbody-perm-examples"]) {
+      const el = document.getElementById(id);
+      if (el) el.replaceChildren();
+    }
+    const canvas = document.getElementById("canvas-perm-null");
+    const context = canvas?.getContext?.("2d");
+    if (context) context.clearRect(0, 0, canvas.width, canvas.height);
+    return;
+  }
+  if (!res.distributionObject) return;
   const pal = getCanvasPalette();
 
   document.getElementById("perm-mode-badge").textContent = res.isExactEnumerated
@@ -1054,7 +1097,7 @@ function renderPermutationStudioView() {
       tailDirection: res.alternative,
       markers: [
         { value: res.nullMean, color: pal.neutralStroke, label: `Null Center=${res.nullMean.toFixed(2)}`, dashed: true },
-        { value: res.observedStatistic, color: pal.secondary, label: `Obs=${res.observedStatistic.toFixed(3)}` }
+        { value: res.observedStatistic, color: pal.secondary, label: `Obs=${formatDisplayNumber(res.observedStatistic, 3)}` }
       ],
       xLabel: `Null Distribution of ${res.statisticName} under ${res.nullHypothesis}`
     }
@@ -1068,7 +1111,7 @@ function renderPermutationStudioView() {
   );
 
   const pDisp = res.pValue < 0.0001 ? "< 0.0001" : res.pValue.toFixed(4);
-  document.getElementById("kpi-perm-obs").textContent = res.observedStatistic.toFixed(4);
+  document.getElementById("kpi-perm-obs").textContent = formatDisplayNumber(res.observedStatistic);
   document.getElementById("kpi-perm-pval").textContent = pDisp;
   document.getElementById("kpi-perm-hits").textContent = `${res.extremeCount} / ${res.completedReplicates}`;
   document.getElementById("kpi-perm-mcse").textContent = res.isExactEnumerated
@@ -1082,7 +1125,7 @@ function renderPermutationStudioView() {
   const rows = [
     `<tr>
       <td><strong>${res.isExactEnumerated ? "Exact Randomization" : "Monte Carlo Permutation"}</strong></td>
-      <td class="num">${res.observedStatistic.toFixed(4)}</td>
+        <td class="num">${formatDisplayNumber(res.observedStatistic)}</td>
       <td class="num">${pDisp}</td>
     </tr>`
   ];
@@ -1092,7 +1135,7 @@ function renderPermutationStudioView() {
     rows.push(`
       <tr style="background:var(--color-surface-alt);">
         <td><strong>${c.methodName}</strong></td>
-        <td class="num">${c.testStatisticName} = ${c.testStatistic.toFixed(3)}</td>
+        <td class="num">${c.testStatisticName} = ${formatDisplayNumber(c.testStatistic, 3)}</td>
         <td class="num">${cp}</td>
       </tr>
     `);
@@ -1104,7 +1147,7 @@ function renderPermutationStudioView() {
     .map((ex) => `
       <tr>
         <td class="mono">#${ex.index}</td>
-        <td class="num">${ex.stat.toFixed(4)}</td>
+        <td class="num">${formatDisplayNumber(ex.stat)}</td>
         <td class="mono" style="font-size:11px;">${ex.preview}</td>
       </tr>
     `)
@@ -1113,7 +1156,7 @@ function renderPermutationStudioView() {
   // Mode-Aware Explanation (Concise & Math-Typeset)
   const expBox = document.getElementById("perm-explanation-box");
   if (state.explanationMode === "simple") {
-    expBox.innerHTML = formatMathHTML(`<strong>Meaning of $p = ${pDisp}$:</strong> If $H_0$ is true, a result as extreme as <strong>${res.observedStatistic.toFixed(3)}</strong> occurs by random chance in <strong>${(res.pValue * 100).toFixed(2)}%</strong> of shuffles. <em>($p$ is NOT the probability that $H_0$ is true.)</em>`);
+    expBox.innerHTML = formatMathHTML(`<strong>Meaning of $p = ${pDisp}$:</strong> If $H_0$ is true, a result as extreme as <strong>${formatDisplayNumber(res.observedStatistic, 3)}</strong> occurs by random chance in <strong>${(res.pValue * 100).toFixed(2)}%</strong> of shuffles. <em>($p$ is NOT the probability that $H_0$ is true.)</em>`);
   } else if (state.explanationMode === "standard") {
     expBox.innerHTML = formatMathHTML(`<strong>Evidence:</strong> Empirical $p = <strong>${pDisp}</strong>$ (${res.pValueFormulaText}). ${res.causalScopeNote}`);
   } else {
@@ -1192,10 +1235,13 @@ function executeWorkbenchAnalysis() {
   wb.bootResult = bootRes;
   wb.permResult = permRes;
 
-  const activeRes = bootRes?.distributionObject ? bootRes : permRes;
+  const bootOk = Boolean(bootRes?.distributionObject);
+  const permOk = Boolean(permRes?.distributionObject);
+  const activeRes = bootOk ? bootRes : (permOk ? permRes : null);
+  const failureReason = (!bootOk && bootRes?.reason) || (!permOk && permRes?.reason) || "";
   document.getElementById("wb-validation-banner").textContent = activeRes
     ? `Validated analysis: ${wb.title} (${activeRes.sampleSizeSummary}) — Target estimand: ${activeRes.estimand}.`
-    : `Validation warning: Check dataset structure for the selected estimator.`;
+    : `Validation warning: ${failureReason || "Check dataset structure for the selected estimator."}`;
 
   if (bootRes?.distributionObject) {
     renderDistributionHistogram(
@@ -1220,7 +1266,7 @@ function executeWorkbenchAnalysis() {
         height: 220,
         tailThreshold: permRes.observedStatistic,
         tailDirection: permRes.alternative,
-        markers: [{ value: permRes.observedStatistic, color: pal.secondary, label: `Obs=${permRes.observedStatistic.toFixed(3)}` }],
+        markers: [{ value: permRes.observedStatistic, color: pal.secondary, label: `Obs=${formatDisplayNumber(permRes.observedStatistic, 3)}` }],
         xLabel: `Permutation Null Distribution of ${permRes.statisticName}`
       }
     );
@@ -1249,7 +1295,7 @@ function executeWorkbenchAnalysis() {
     compRows.push(`
       <tr>
         <td><strong>Permutation Test (${permRes.isExactEnumerated ? "Exact" : "MC"})</strong></td>
-        <td class="num">${permRes.observedStatistic.toFixed(4)}</td>
+        <td class="num">${formatDisplayNumber(permRes.observedStatistic)}</td>
         <td class="num">${permRes.nullSD.toFixed(4)} ($SE_0$)</td>
         <td class="num">p = ${pStr}</td>
         <td style="font-size:12px;">${permRes.exchangeabilityAssumption}</td>
@@ -1302,7 +1348,7 @@ function executeWorkbenchAnalysis() {
     thead.innerHTML = "<tr><th>Unit</th><th class='num'>X</th><th class='num'>Y</th></tr>";
     tbody.innerHTML = wb.dataPayload
       .slice(0, 10)
-      .map((p, i) => `<tr><td>${p.label || i + 1}</td><td class="num">${p.x}</td><td class="num">${p.y}</td></tr>`)
+      .map((p, i) => `<tr><td>${escapeHtml(p.label || i + 1)}</td><td class="num">${escapeHtml(p.x)}</td><td class="num">${escapeHtml(p.y)}</td></tr>`)
       .join("");
   }
 }
@@ -2453,6 +2499,63 @@ function initEventListeners() {
 // INITIALIZATION
 // ============================================================================
 
+function applyShareableHashState(decoded) {
+  const destinations = new Set(["sampling", "distributions", "bootstrap", "permutation", "workbench", "experiments", "unity", "atlas", "investigations", "methods"]);
+  if (destinations.has(decoded.dest)) state.activeDest = decoded.dest;
+  if (decoded.mode === "simple" || decoded.mode === "standard" || decoded.mode === "technical") {
+    state.explanationMode = decoded.mode;
+    document.querySelectorAll("[data-exp-mode]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-exp-mode") === state.explanationMode);
+    });
+  }
+
+  const setControl = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && value !== undefined && value !== null) el.value = value;
+  };
+  const setLabel = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && value !== undefined && value !== null) el.textContent = String(value);
+  };
+
+  if (decoded.samp && typeof decoded.samp === "object") {
+    if (typeof decoded.samp.popDistId === "string") state.sampling.popDistId = decoded.samp.popDistId;
+    if (Number.isFinite(decoded.samp.n)) state.sampling.sampleSize = decoded.samp.n;
+    if (Number.isFinite(decoded.samp.B)) state.sampling.replicatesB = decoded.samp.B;
+    if (Number.isFinite(decoded.samp.seed)) state.sampling.seed = decoded.samp.seed;
+    setControl("samp-pop-dist", state.sampling.popDistId);
+    setControl("samp-n", state.sampling.sampleSize);
+    setControl("samp-B", state.sampling.replicatesB);
+    setControl("samp-seed", state.sampling.seed);
+    setLabel("samp-n-lbl", state.sampling.sampleSize);
+    setLabel("samp-B-lbl", state.sampling.replicatesB);
+  }
+
+  if (decoded.boot && typeof decoded.boot === "object") {
+    if (typeof decoded.boot.presetId === "string") state.bootstrap.presetId = decoded.boot.presetId;
+    if (typeof decoded.boot.statId === "string") state.bootstrap.statisticId = decoded.boot.statId;
+    if (Number.isFinite(decoded.boot.B)) state.bootstrap.replicates = decoded.boot.B;
+    if (Number.isFinite(decoded.boot.seed)) state.bootstrap.seed = decoded.boot.seed;
+    setControl("boot-preset-select", state.bootstrap.presetId);
+    setControl("boot-stat-select", state.bootstrap.statisticId);
+    setControl("boot-replicates", state.bootstrap.replicates);
+    setControl("boot-seed", state.bootstrap.seed);
+    setLabel("boot-B-lbl", state.bootstrap.replicates);
+  }
+
+  if (decoded.perm && typeof decoded.perm === "object") {
+    if (typeof decoded.perm.presetId === "string") state.permutation.presetId = decoded.perm.presetId;
+    if (typeof decoded.perm.statId === "string") state.permutation.statisticId = decoded.perm.statId;
+    if (Number.isFinite(decoded.perm.B)) state.permutation.replicates = decoded.perm.B;
+    if (Number.isFinite(decoded.perm.seed)) state.permutation.seed = decoded.perm.seed;
+    setControl("perm-preset-select", state.permutation.presetId);
+    setControl("perm-stat-select", state.permutation.statisticId);
+    setControl("perm-replicates", state.permutation.replicates);
+    setControl("perm-seed", state.permutation.seed);
+    setLabel("perm-B-lbl", state.permutation.replicates);
+  }
+}
+
 function bootstrapApp() {
   // Restore saved preferences or URL hash state
   const saved = loadLocalState();
@@ -2474,10 +2577,7 @@ function bootstrapApp() {
   if (typeof window !== "undefined" && window.location.hash.startsWith("#state=")) {
     const decoded = decodeShareableHashState(window.location.hash);
     if (decoded) {
-      if (decoded.dest) state.activeDest = decoded.dest;
-      if (decoded.samp?.seed) state.sampling.seed = decoded.samp.seed;
-      if (decoded.boot?.presetId) state.bootstrap.presetId = decoded.boot.presetId;
-      if (decoded.perm?.presetId) state.permutation.presetId = decoded.perm.presetId;
+      applyShareableHashState(decoded);
     }
   }
 

@@ -56,6 +56,10 @@ import {
 
 const EPSILON = 1e-12;
 
+function isComputedStatistic(value) {
+  return typeof value === "number" && !Number.isNaN(value);
+}
+
 /**
  * Computes Jackknife leave-one-out estimates for BCa acceleration constant `a`.
  * For two-sample data, computes combined generalized jackknife acceleration.
@@ -621,7 +625,7 @@ export function runPermutationAnalysis(config) {
           else p2.push(pooled[i]);
         }
         const st = statDef.compute(p1, p2);
-        if (Number.isFinite(st)) nullValues.push(st);
+        if (isComputedStatistic(st)) nullValues.push(st);
       }
     } else {
       for (let b = 0; b < B; b++) {
@@ -629,7 +633,7 @@ export function runPermutationAnalysis(config) {
         const p1 = shuffled.slice(0, n1);
         const p2 = shuffled.slice(n1);
         const st = statDef.compute(p1, p2);
-        if (Number.isFinite(st)) {
+        if (isComputedStatistic(st)) {
           nullValues.push(st);
           if (b < 5) {
             examplePermutations.push({ index: b + 1, stat: st, preview: `G1: [${p1.slice(0, 4).join(", ")}...]` });
@@ -662,7 +666,7 @@ export function runPermutationAnalysis(config) {
           flipped[i] = ((mask >> i) & 1) ? -diffs[i] : diffs[i];
         }
         const st = statDef.compute(flipped);
-        if (Number.isFinite(st)) nullValues.push(st);
+        if (isComputedStatistic(st)) nullValues.push(st);
       }
     } else {
       for (let b = 0; b < B; b++) {
@@ -671,7 +675,7 @@ export function runPermutationAnalysis(config) {
           flipped[i] = prng.nextFloat() < 0.5 ? diffs[i] : -diffs[i];
         }
         const st = statDef.compute(flipped);
-        if (Number.isFinite(st)) {
+        if (isComputedStatistic(st)) {
           nullValues.push(st);
           if (b < 5) {
             examplePermutations.push({ index: b + 1, stat: st, preview: `Signs: [${flipped.slice(0, 5).map((v) => (v >= 0 ? "+" : "-")).join(" ")}...]` });
@@ -700,7 +704,7 @@ export function runPermutationAnalysis(config) {
       const yPerm = prng.shuffle(yVec);
       const permPairs = xVec.map((x, idx) => ({ x, y: yPerm[idx] }));
       const st = statDef.compute(permPairs);
-      if (Number.isFinite(st)) {
+      if (isComputedStatistic(st)) {
         nullValues.push(st);
         if (b < 5) {
           examplePermutations.push({ index: b + 1, stat: st, preview: `Permuted Y: [${yPerm.slice(0, 4).join(", ")}...]` });
@@ -731,9 +735,9 @@ export function runPermutationAnalysis(config) {
         offset += sz;
       }
       const st = statDef.compute(permGroups);
-      if (Number.isFinite(st)) {
+      if (isComputedStatistic(st)) {
         nullValues.push(st);
-        if (b < 5) examplePermutations.push({ index: b + 1, stat: st, preview: `F* = ${st.toFixed(3)}` });
+        if (b < 5) examplePermutations.push({ index: b + 1, stat: st, preview: `F* = ${Number.isFinite(st) ? st.toFixed(3) : String(st)}` });
       }
     }
   }
@@ -768,15 +772,15 @@ export function runPermutationAnalysis(config) {
         permTable[rowLabels[i]][permCols[i]]++;
       }
       const st = statDef.compute(permTable);
-      if (Number.isFinite(st)) {
+      if (isComputedStatistic(st)) {
         nullValues.push(st);
-        if (b < 5) examplePermutations.push({ index: b + 1, stat: st, preview: `χ²* = ${st.toFixed(3)}` });
+        if (b < 5) examplePermutations.push({ index: b + 1, stat: st, preview: `χ²* = ${Number.isFinite(st) ? st.toFixed(3) : String(st)}` });
       }
     }
   }
 
   const validB = nullValues.length;
-  if (validB === 0 || !Number.isFinite(observedStat)) {
+  if (validB === 0 || !isComputedStatistic(observedStat)) {
     return { valid: false, reason: "Could not compute valid observed statistic or permutation null distribution." };
   }
 
